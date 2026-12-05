@@ -1,0 +1,3 @@
+# Store every file exactly as it is. BrickStudio-Setup.cmd needs its CRLF line endings; the scripts that run
+# on the Brick need LF. No conversion either way.
+* -text

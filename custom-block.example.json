@@ -1,0 +1,18 @@
+{
+  "title": "ENERGY",
+  "subtitle": "kWh",
+
+  "url": "http://192.168.1.10:8800/api/meter",
+  "every_seconds": 300,
+  "headers": { },
+
+  "value": { "path": "today.kwh", "decimals": 1, "unit": "kWh", "unit_before": false },
+
+  "rows": [
+    { "label": "NOW",        "path": "power.watts",          "format": "#,0 W" },
+    { "label": "THIS MONTH", "path": "months[current].kwh",  "format": "#,0.0" },
+    { "label": "COST",       "path": "cost.month",           "format": "$0.00" }
+  ],
+
+  "updated": { "path": "updated", "stale_minutes": 120 }
+}

@@ -1,0 +1,46 @@
+---
+name: brick-visual-qa
+description: Audit and fix real rendered TrimUI Brick Pro NextUI themes, typography, font metrics, clipping, alignment, spacing and screenshot regressions. Use for every theme, renderer, layout, font or animation change, and before claiming UI complete.
+---
+
+# Brick visual quality gate
+
+## Scope and non-negotiables
+- Inspect the existing project, NextUI version, native renderer, font loader, Windows preview and actual logical/physical canvas. Do not assume browser/CSS or SDL_ttf without evidence. Target Brick Pro 1024x768 if confirmed by runtime; supplied screenshots may be resized captures. Preserve functioning USB, telemetry, inputs and hardware safety restrictions. Use mock telemetry and never initialize RGB/SMBus or change hardware settings during visual tests.
+- Read existing PLAN K master brief and audit first. Keep approved palette: Graphite #202320, Matcha #C3D2A5, Off-white #E8E6DD, Titanium #858B87. Keep theme identities distinct, but use shared layout and typography contracts. Preserve Legacy appearance unless fixing a documented defect.
+- A successful build is not visual acceptance. Do not mark UI done without evidence from actual rendered frames. Do not use a web mockup in place of device rendering.
+
+## 1. Diagnose before patching
+Capture current screens for each theme/page. Open the screenshots at full resolution and inspect them, including zoomed crops. Known reported defects: separator touches CPU/GPU/PUMP/COOLANT/RAM/DRIVES headings; RAM bar and NET heading cramped; Claude reset text collides with percentage; units and value baseline inconsistent; mixed sci-fi fonts; disproportionate empty space around short charts. Determine which problems are shared renderer bugs vs theme-specific choices; do not assume the cause from a screenshot.
+
+## 2. Shared layout system
+- Implement reusable Rect, Insets, Stack/Row, Grid, Header, Section, LabelValue, MetricWithUnit, ProgressBar, Sparkline, Footer. Adapt naming and implementation to existing language. Allocate space before rendering; one source of truth for geometry. Theme config can choose layout variant, type tokens, spacing tokens and palette but cannot override safety invariants. No arbitrary per-theme offsets to conceal collisions.
+- Use a 4/8 px spacing scale on a 1024x768 canvas. Starting defaults (adjust by measured evidence): 24px outer inset, 24px column gutter, 16px section padding, 12px gap between heading and separator, 8px between related items, 16px between groups. Reserve header/footer and measure content region; no clipping outside safe bounds. Align columns to common anchors; align comparable rows by baseline. Dividers belong in reserved space, never on text ink. Use a minimum 8px gap between divider and measured text ink for new layouts (12px preferred). For legacy, preserve appearance while enforcing no collisions.
+- Separate label/value and unit/value lanes; right-align numeric value columns. Put Claude reset line and remaining percentage into independent rows or measured nonoverlapping lanes. Group RAM and NET distinctly. Give charts explicit height and full-width time axis; handle insufficient samples without misleading flat plots. No overlapping text with chart or bar, except deliberately declared overlays.
+
+## 3. Typography contract
+- Define font roles: label, body, metric, unit, metadata, clock. Use at most two families per theme by default. PLAN K: propose Space Grotesk for display/labels and IBM Plex Mono for data, or other licensed equivalents after comparison. No arbitrary downloaded fonts or undocumented fallback. Store font path, version, license, checksum and supported scripts in a manifest. Use consistent bundled font assets on host/device, with fallback explicitly defined and logged. Do not redistribute unlicensed fonts.
+- Measure actual loaded font and formatted text, including ascent, descent, kerning, glyph overhang, baseline and render scale. If SDL2_ttf is confirmed, use TTF_SizeUTF8 and font ascent/descent, glyph metrics where available, and verify actual raster ink bounds; for other renderers use equivalent APIs. Do not infer bounds from string length or nominal font size. Distinguish advance/logical bounds from ink bounds. Measure after fallback and at actual rendering scale. Check glyph coverage for %, degree, slash, minus, decimal and Vietnamese labels if supported.
+- Choose role sizes/weights with a clear hierarchy. Use tabular numerals or fixed measured numeric slots; reserve width for max values and units, including animation frames. Fit long hardware aliases by controlled ellipsis, wrap or bounded scaling; enforce readable minimum. Never shrink all fonts blindly. On failure flag layout, not silently clip. Same font roles and sizing logic across all themes, with measured per-theme tokens.
+
+## 4. Deterministic test harness (required implementation)
+- Expose a headless/offscreen capture path using production renderer and actual fonts, with injectable fixed clock, telemetry, animation time, theme and page. If impossible, use repeatable on-device framebuffer capture and document limitations. No UI redraw or replacement mock used as proof. Host preview must match device geometry/font rendering or report differences.
+- Enumerate every registered theme, every page and relevant state automatically; do not hardcode only PLAN K. At minimum normal, boundary values, long aliases, missing sensors, stale/disconnected, expired Claude token, multiple fans/drives, long media metadata, localization, and animation transition start/middle/end. Include 0/100%, 9->10->100%, 999->1000->9999 RPM, 99.9->100.0 C, long CPU/GPU names, 0/100% usage remaining, long reset times, N/A. Freeze clocks and histories for snapshot reproducibility; do not use live personal tokens.
+- Instrument render output to export each element ID, role, logical rect, actual measured ink bounds, parent/container, baseline, font ID, page, z-order and intentional overlay exemptions. Assert no out-of-bounds, unintended overlaps, clipped glyphs, inadequate separator gap, overlapping siblings, broken numeric alignment or missing fonts. Check chart/bar rects and header/footer safe areas. Use permitted containment/overlays rather than flagging all background overlap. Test full animation range for collisions. Exit nonzero for failures. Report coordinates and element IDs.
+- Export native-size PNGs and a manifest linking every case to its layout JSON, commit/build identity and pass/fail. Save before/after and contact sheet for each theme. Use deterministic golden-image regression only after human approves baseline; do not blindly regenerate golden files. Pixel diffs catch changes, not design quality. Use tolerance only for explained renderer differences.
+
+## 5. Independent visual review
+Read actual screenshots, not only file names. Review contact sheets, then inspect each distinct theme/page at native size and edge-case crops. Where available use a separate read-only reviewer/subagent for typography, hierarchy, chart legibility, spacing rhythm, theme identity and device readability; otherwise perform explicit second pass. Reviewer returns severity, exact screen/element, screenshot evidence and recommended fix. Fix shared primitives first, then theme variants; rerun complete matrix. No open clipping/overlap/out-of-bounds/font substitution defects. Aesthetic approval remains human, do not claim mathematical tests prove good design.
+
+## 6. Enforce in repository
+Add a documented repo-native command (e.g. `visual-qa` or `python tools/visual_qa.py`, choose actual stack) that returns nonzero if deterministic checks fail or required screenshots are missing/stale. Add CI/pre-commit or a scoped Claude Code Stop hook only after command exists and runs; inspect existing config and merge without replacing unrelated settings. Stop hook must avoid loops and unrelated tasks, report failures, and never deploy, access hardware or update golden snapshots automatically. Put a short permanent instruction in CLAUDE.md: invoke /brick-visual-qa before finishing theme/font/renderer changes; no success claim without matrix, inspected captures and report. Hooks enforce objective checks, not subjective visual judgment. Preserve unrelated code.
+
+## 7. Required handoff
+Report exact commands, tested themes/pages/states, screenshot paths, before/after evidence, failure counts, fonts actually loaded, device vs host verification, unresolved limitations and any missing hardware capture. Provide a contact sheet and full-size images. Clearly distinguish verified, partial and blocked. Do not deploy or restart device unless authorized. If no hardware access, report host-only, not device-verified.
+
+## References
+- Claude skills: https://code.claude.com/docs/en/skills
+- Hooks: https://code.claude.com/docs/en/hooks
+- Anthropic frontend-design: https://github.com/anthropics/skills/tree/main/skills/frontend-design
+- Optional visual review reference (primarily web/Electron): https://github.com/daymade/claude-code-skills/tree/main/frontend-visual-qa
+- SDL2_ttf measurement, only if applicable: https://wiki.libsdl.org/SDL2_ttf/TTF_SizeUTF8 ; https://wiki.libsdl.org/SDL2_ttf/TTF_FontAscent ; https://wiki.libsdl.org/SDL2_ttf/TTF_FontDescent ; https://wiki.libsdl.org/SDL2_ttf/TTF_GlyphMetrics32

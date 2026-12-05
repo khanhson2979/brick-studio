@@ -1,0 +1,29 @@
+# build output (BrickStudio.exe, pcmon.elf, fonts.bin, QA captures, backups)
+pcmon/build/
+dist/
+*.pdb
+*.log
+
+# toolchains fetched for the build, not part of the project (see README: Build).
+# Only the folder at the top: pcmon/tools/ holds project scripts and is published.
+/tools/
+
+# local working notes, not part of the project (early milestone notes, long out of date)
+pcmon/lighting/
+PRODUCT_AUDIT.md
+pcmon/PLAN-K-BASELINE.md
+pcmon/ASSET-PIPELINE.md
+
+# written for a separate design hand-off package (it refers to screenshots and folders that are not here)
+BRICK-DESIGN.md
+
+# fonts that are free for personal use only: usable on your own Brick through Settings > Font for the big
+# numbers, but not redistributable with the project
+fonts/CorporationGames.otf
+
+# photos as they came from the camera (with its data inside). The README uses the copies in docs/images,
+# saved again without that data.
+docs/photos/
+
+# local assistant settings
+.claude/settings.local.json
