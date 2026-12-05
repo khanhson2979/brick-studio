@@ -27,6 +27,8 @@ A project by PLAN K.
 
 ## Screens
 
+A short video of it running: [Instagram](https://www.instagram.com/reel/DgkqQvUpPte/).
+
 On the Brick. Three screens of the PLAN K theme, drawn by the renderer that runs on the device, with sample data.
 
 ![The three PLAN K screens: system, cooling, media](docs/images/screens.png)
@@ -194,4 +196,4 @@ That's what Brick Studio is about.
 
 Designed, built, and shared by PLAN K.
 
-[khanhsson.com](https://khanhsson.com)
+[khanhsson.com](https://khanhsson.com) · [Instagram @plank.byks](https://www.instagram.com/plank.byks/)

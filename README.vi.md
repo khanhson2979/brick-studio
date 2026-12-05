@@ -27,6 +27,8 @@ Một dự án của PLAN K.
 
 ## Hình ảnh
 
+Video ngắn lúc nó đang chạy: [Instagram](https://www.instagram.com/reel/DgkqQvUpPte/).
+
 Trên Brick. Ba màn hình của theme PLAN K, do chính renderer chạy trên máy vẽ ra, với dữ liệu mẫu.
 
 ![Ba màn hình PLAN K: hệ thống, tản nhiệt, media](docs/images/screens.png)
@@ -195,4 +197,4 @@ Brick Studio là như vậy.
 
 Thiết kế, xây dựng và chia sẻ bởi PLAN K.
 
-[khanhsson.com](https://khanhsson.com)
+[khanhsson.com](https://khanhsson.com) · [Instagram @plank.byks](https://www.instagram.com/plank.byks/)
