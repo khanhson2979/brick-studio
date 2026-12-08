@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.1
+
+* Fixed: after the Brick's cable was unplugged and plugged back in, the Brick stayed on "Waiting for PC" and
+  **Check again** on the Device page did not find it. The adb server on Windows does not always notice a device
+  that returns. Brick Studio now restarts that server when Windows has the device on USB and adb lists nothing;
+  it leaves the server alone while any other device is listed.
+
 ## 1.0.0
 
 First public release.

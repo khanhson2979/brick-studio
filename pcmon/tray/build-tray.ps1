@@ -27,7 +27,7 @@ Get-Process BrickStudio -ErrorAction SilentlyContinue | Where-Object { $_.Path -
 Start-Sleep -Milliseconds 300
 Get-ChildItem $LhmDir -Filter '*.dll' -File | Where-Object { $_.Name -notin $skip } | Copy-Item -Destination $build -Force
 
-$refs = '/r:System.dll', '/r:System.Core.dll', '/r:System.Drawing.dll', '/r:System.Windows.Forms.dll', '/r:System.Web.Extensions.dll',
+$refs = '/r:System.dll', '/r:System.Core.dll', '/r:System.Drawing.dll', '/r:System.Windows.Forms.dll', '/r:System.Web.Extensions.dll', '/r:System.Management.dll',
         "/r:$(Join-Path $build 'LibreHardwareMonitorLib.dll')"
 # Brick Studio is WPF (part of .NET Framework 4, compiled by the same csc.exe)
 $wpf = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\WPF'

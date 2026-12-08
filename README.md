@@ -87,7 +87,7 @@ service, and nobody else has tried them yet.
 2. Check the download. The two values must match.
 
    ```powershell
-   Get-FileHash .\BrickStudio-Setup-1.0.0.zip -Algorithm SHA256
+   Get-FileHash .\BrickStudio-Setup-1.0.1.zip -Algorithm SHA256
    Get-Content .\SHA256SUMS.txt
    ```
 

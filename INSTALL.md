@@ -12,7 +12,7 @@ If you downloaded the package from a release page, check it first. The value pri
 `SHA256SUMS.txt`:
 
 ```
-Get-FileHash .\BrickStudio-Setup-1.0.0.zip -Algorithm SHA256
+Get-FileHash .\BrickStudio-Setup-1.0.1.zip -Algorithm SHA256
 ```
 
 The programs are not code-signed, so Windows SmartScreen may ask before it runs the setup.

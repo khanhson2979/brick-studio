@@ -373,18 +373,61 @@ static class AdbTool
         }
     }
 
-    public static string FindBrick()
+    // the Brick among what "adb devices" printed; listed = how many devices adb has at all, in any state
+    static string PickBrick(string devices, out int listed)
     {
-        string o;
-        if (Run("devices", out o, 15000) != 0) return null;
-        foreach (string line in o.Split('\n'))
+        listed = 0;
+        foreach (string line in devices.Split('\n'))
         {
             string[] parts = line.Trim().Split(new char[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
-            if (parts.Length == 2 && parts[1] == "device")
+            if (parts.Length != 2) continue;
+            listed++;
+            if (parts[1] == "device")
             {
                 string r;
                 if (Run("-s " + parts[0] + " shell \"test -d /mnt/SDCARD/Tools/tg5040 && echo yes\"", out r, 15000) == 0 && r.Trim() == "yes") return parts[0];
             }
+        }
+        return null;
+    }
+
+    // adb's background server on Windows can miss a device that is plugged in again: Windows lists its USB interface,
+    // "adb devices" stays empty until the server is restarted. True when Windows has an adb interface now
+    // (USB class FF, subclass 42, protocol 01 - any adb device), so the server is only restarted when there is one.
+    static bool AdbInterfacePresent()
+    {
+        try
+        {
+            using (System.Management.ManagementObjectSearcher s = new System.Management.ManagementObjectSearcher("SELECT CompatibleID FROM Win32_PnPEntity WHERE PNPDeviceID LIKE 'USB\\\\VID[_]%' AND ConfigManagerErrorCode = 0"))
+                foreach (System.Management.ManagementBaseObject d in s.Get())
+                {
+                    string[] ids = d["CompatibleID"] as string[];
+                    if (ids == null) continue;
+                    foreach (string id in ids) if (string.Equals(id, "USB\\Class_FF&SubClass_42&Prot_01", StringComparison.OrdinalIgnoreCase)) return true;
+                }
+        }
+        catch { }
+        return false;
+    }
+
+    static DateTime revivedAt = DateTime.MinValue;
+    public static string FindBrick()
+    {
+        string o; int listed;
+        if (Run("devices", out o, 15000) != 0) return null;
+        string brick = PickBrick(o, out listed);
+        if (brick != null || listed > 0) return brick;
+        // Nothing listed although Windows has an adb interface: the server is stale (the cable was pulled and put back).
+        // Restart it and look again - not when another device is listed, and not more often than every 20 seconds.
+        if ((DateTime.UtcNow - revivedAt).TotalSeconds < 20 || !AdbInterfacePresent()) return null;
+        revivedAt = DateTime.UtcNow;
+        Run("kill-server", out o, 15000); Run("start-server", out o, 20000);
+        for (int i = 0; i < 8; i++)
+        {
+            if (Run("devices", out o, 15000) != 0) return null;
+            brick = PickBrick(o, out listed);
+            if (brick != null || listed > 0) return brick;
+            Thread.Sleep(700);
         }
         return null;
     }

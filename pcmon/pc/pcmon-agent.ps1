@@ -66,6 +66,18 @@ function Invoke-Adb {
     return $out
 }
 
+# adb's background server on Windows can miss a device that is plugged in again: Windows lists its USB interface,
+# "adb devices" stays empty until the server is restarted. This says whether Windows has such an interface now
+# (any adb device: USB class FF, subclass 42, protocol 01), so the server is only restarted when there is one.
+function Test-AdbUsbPresent {
+    try {
+        foreach ($d in Get-CimInstance Win32_PnPEntity -Filter "PNPDeviceID LIKE 'USB\\VID[_]%' AND ConfigManagerErrorCode = 0" -Property CompatibleID -ErrorAction Stop) {
+            if ($d.CompatibleID -contains 'USB\Class_FF&SubClass_42&Prot_01') { return $true }
+        }
+    } catch { }
+    return $false
+}
+
 function Find-Brick {
     $list = Invoke-Adb devices
     if (-not $list) { return $null }
@@ -464,14 +476,31 @@ try { $nudge = New-Object Threading.EventWaitHandle($false, [Threading.EventRese
 function Test-Parent {
     if ($ParentPid -gt 0 -and -not (Get-Process -Id $ParentPid -ErrorAction SilentlyContinue)) { Write-Log 'Brick Studio closed, agent exiting.'; exit 0 }
 }
+$noDevSince = $null; $lastAdbRestart = [DateTime]::MinValue; $adbRestarts = 0
 while ($true) {
     Test-Parent
     $dev = Find-Brick
     if (-not $dev) {
         if ($warned -ne 'nodev') { Write-Log 'Waiting for the Brick (USB cable, display app installed)...'; $warned = 'nodev' }
         $launchedFor = ''; $migratedFor = ''      # cable unplugged: the next connection may auto-open again
+        # Plugged in again but adb does not list it: restart adb's server. Only when adb lists nothing at all (no
+        # other phone or tool is using it) and Windows has an adb interface; three quick tries, then every 5 minutes.
+        $now = [DateTime]::UtcNow
+        if (-not $noDevSince) { $noDevSince = $now }
+        $gap = if ($adbRestarts -lt 3) { 20 } else { 300 }
+        if (($now - $noDevSince).TotalSeconds -ge 6 -and ($now - $lastAdbRestart).TotalSeconds -ge $gap) {
+            $list = Invoke-Adb devices
+            $listed = @(("" + $list) -split "`n" | Where-Object { $_ -match '^\S+\t\S+' }).Count
+            if ($listed -eq 0 -and (Test-AdbUsbPresent)) {
+                Write-Log 'Windows has a device on USB that adb does not list. Restarting the adb server.'
+                $null = Invoke-Adb kill-server; $null = Invoke-Adb start-server
+                $lastAdbRestart = [DateTime]::UtcNow; $adbRestarts++
+                Start-Sleep -Seconds 2; continue
+            }
+        }
         Start-Sleep -Seconds 3; continue
     }
+    $noDevSince = $null; $adbRestarts = 0
     if ($migratedFor -ne $dev) {
         $null = Invoke-Adb -s $dev shell "if [ -d $OldPakDir ] && [ ! -d $PakDir ]; then killall pcmon.elf 2>/dev/null; sleep 1; mv $OldPakDir $PakDir; sync; fi"
         $migratedFor = $dev
